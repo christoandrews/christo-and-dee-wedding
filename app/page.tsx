@@ -4,8 +4,8 @@ import Countdown from "./Countdown";
 
 const FEATURED_BASENAMES = [
   "20240218_151710~2",
-  "20220602_165952~3",
   "20240217_103620",
+  "20220602_165952~3",
 ];
 
 function getPhotos() {

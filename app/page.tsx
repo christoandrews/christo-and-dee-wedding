@@ -1,41 +1,39 @@
-"use client";
+import fs from "fs";
+import path from "path";
+import Countdown from "./Countdown";
 
-import { useEffect, useState } from "react";
+const FEATURED_BASENAMES = [
+  "20240218_151710~2",
+  "20220602_165952~3",
+  "20240217_103620",
+];
 
-interface TimeLeft {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
+function getPhotos() {
+  const imagesDir = path.join(process.cwd(), "public", "images");
+  if (!fs.existsSync(imagesDir)) {
+    return { featured: [] as string[], gallery: [] as string[] };
+  }
+
+  const files = fs
+    .readdirSync(imagesDir)
+    .filter((file) => /\.(jpe?g|png|webp|gif)$/i.test(file));
+
+  const featured: string[] = [];
+  for (const base of FEATURED_BASENAMES) {
+    const match = files.find(
+      (f) => path.parse(f).name.toLowerCase() === base.toLowerCase()
+    );
+    if (match) featured.push(match);
+  }
+
+  const featuredSet = new Set(featured);
+  const gallery = files.filter((f) => !featuredSet.has(f));
+
+  return { featured, gallery };
 }
 
-const WEDDING_DATE = new Date("2028-06-10T15:00:00+10:00").getTime();
-
 export default function Home() {
-  const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
-
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = new Date().getTime();
-      const difference = WEDDING_DATE - now;
-
-      if (difference <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return;
-      }
-
-      setTimeLeft({
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((difference / 1000 / 60) % 60),
-        seconds: Math.floor((difference / 1000) % 60),
-      });
-    };
-
-    calculateTimeLeft();
-    const timer = setInterval(calculateTimeLeft, 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const { featured, gallery } = getPhotos();
 
   return (
     <main className="min-h-screen bg-[#F5F4F2] text-[#2A2C30]">
@@ -52,8 +50,8 @@ export default function Home() {
             <a href="#details" className="transition hover:text-[#6B1426]">
               The Day
             </a>
-            <a href="#stay" className="transition hover:text-[#6B1426]">
-              Stay
+            <a href="#gallery" className="transition hover:text-[#6B1426]">
+              Gallery
             </a>
           </div>
         </div>
@@ -61,7 +59,6 @@ export default function Home() {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-[#232529] text-white">
-        {/* Subtle burgundy atmospheric glow */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(107,20,38,0.45),_transparent_55%),radial-gradient(circle_at_bottom_left,_rgba(107,20,38,0.28),_transparent_50%)]" />
 
         <div className="relative mx-auto flex max-w-4xl flex-col items-center px-6 py-24 text-center sm:py-32">
@@ -82,27 +79,7 @@ export default function Home() {
             The Green Moustache &bull; North Sydney
           </p>
 
-          {/* Countdown */}
-          <div className="mt-12 grid w-full max-w-lg grid-cols-4 gap-3 sm:gap-5">
-            {[
-              { label: "Days", value: timeLeft ? timeLeft.days : "—" },
-              { label: "Hours", value: timeLeft ? timeLeft.hours : "—" },
-              { label: "Mins", value: timeLeft ? timeLeft.minutes : "—" },
-              { label: "Secs", value: timeLeft ? timeLeft.seconds : "—" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-white/10 bg-white/5 px-2 py-4 backdrop-blur-sm"
-              >
-                <div className="font-[family-name:var(--font-playfair)] text-2xl font-medium text-white sm:text-4xl">
-                  {item.value}
-                </div>
-                <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#B8BCC4]">
-                  {item.label}
-                </div>
-              </div>
-            ))}
-          </div>
+          <Countdown />
 
           <a
             href="#details"
@@ -134,28 +111,25 @@ export default function Home() {
         </p>
       </section>
 
-      {/* Photo Gallery Placeholders */}
-      <section className="mx-auto max-w-5xl px-6 pb-20">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            { label: "Photo 1 (Hero / Favourite)", aspect: "aspect-[4/5]" },
-            { label: "Photo 2 (Wine / Travel)", aspect: "aspect-[4/5]" },
-            { label: "Photo 3 (Together)", aspect: "aspect-[4/5]" },
-          ].map((slot) => (
-            <div
-              key={slot.label}
-              className={`flex ${slot.aspect} flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9C5BE] bg-[#EBE9E4] p-6 text-center`}
-            >
-              <span className="font-[family-name:var(--font-playfair)] text-lg text-[#6B1426]">
-                {slot.label}
-              </span>
-              <span className="mt-2 text-xs text-[#6B6F76]">
-                Drop your photo into <code>public/images/</code>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* 3 Featured Hero Photos */}
+      {featured.length > 0 && (
+        <section className="mx-auto max-w-5xl px-6 pb-20">
+          <div className="grid gap-5 sm:grid-cols-3">
+            {featured.map((file, idx) => (
+              <div
+                key={file}
+                className="group overflow-hidden rounded-2xl border border-[#DDD9D2] bg-[#EBE9E4] shadow-sm"
+              >
+                <img
+                  src={`/images/${encodeURIComponent(file)}`}
+                  alt={`Christo and Dee featured photo ${idx + 1}`}
+                  className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Venue & Accommodation Cards */}
       <section id="details" className="bg-[#ECEAE6] py-24">
@@ -189,7 +163,7 @@ export default function Home() {
                   lush greenery.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-[#F0EEEA]">
+              <div className="mt-6 border-t border-[#F0EEEA] pt-4">
                 <a
                   href="https://www.google.com/maps/search/?api=1&query=The+Green+Moustache+100+Miller+St+North+Sydney"
                   target="_blank"
@@ -222,7 +196,7 @@ export default function Home() {
                   Victoria Cross Metro and North Sydney Station.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-[#F0EEEA]">
+              <div className="mt-6 border-t border-[#F0EEEA] pt-4">
                 <a
                   href="https://vibehotels.com/hotel/north-sydney/"
                   target="_blank"
@@ -273,6 +247,37 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Photo Gallery */}
+      {gallery.length > 0 && (
+        <section id="gallery" className="mx-auto max-w-5xl px-6 py-24">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#6B1426]">
+              Moments Together
+            </p>
+            <h2 className="mt-3 font-[family-name:var(--font-playfair)] text-3xl text-[#232529] sm:text-4xl">
+              Our Gallery
+            </h2>
+            <div className="mx-auto my-6 h-px w-14 bg-[#6B1426]/40" />
+          </div>
+
+          <div className="mt-10 columns-2 gap-4 space-y-4 sm:columns-3">
+            {gallery.map((file, idx) => (
+              <div
+                key={file}
+                className="break-inside-avoid overflow-hidden rounded-2xl border border-[#DDD9D2] bg-[#EBE9E4] shadow-sm"
+              >
+                <img
+                  src={`/images/${encodeURIComponent(file)}`}
+                  alt={`Christo and Dee memory ${idx + 1}`}
+                  loading="lazy"
+                  className="w-full object-cover transition duration-500 hover:scale-105"
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="bg-[#1C1E21] py-12 text-center text-[#9EA2AA]">
